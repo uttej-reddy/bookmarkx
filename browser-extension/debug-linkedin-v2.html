@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>LinkedIn DOM Deep Inspector - BookmarkX</title>
+  <style>
+    body {
+      font-family: 'Courier New', monospace;
+      padding: 20px;
+      max-width: 1200px;
+      margin: 0 auto;
+      background: #1a1a1a;
+      color: #00ff00;
+    }
+    h1 {
+      color: #00ffff;
+    }
+    .instructions {
+      background: #2a2a2a;
+      padding: 20px;
+      border-radius: 8px;
+      margin: 20px 0;
+      color: #ffffff;
+      border-left: 4px solid #00ffff;
+    }
+    .script-box {
+      background: #0a0a0a;
+      padding: 20px;
+      border-radius: 8px;
+      border: 2px solid #00ff00;
+      margin: 20px 0;
+    }
+    button {
+      background: #00ffff;
+      color: #000;
+      border: none;
+      padding: 12px 24px;
+      font-size: 14px;
+      font-weight: bold;
+      border-radius: 6px;
+      cursor: pointer;
+      margin: 10px 5px;
+    }
+    button:hover {
+      background: #00ff00;
+    }
+    pre {
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      font-size: 11px;
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+  <h1>🔍 LinkedIn Deep DOM Inspector</h1>
+
+  <div class="instructions">
+    <h3>Instructions:</h3>
+    <ol>
+      <li>Make sure you're on: <a href="https://www.linkedin.com/my-items/saved-posts/" target="_blank" style="color: #00ffff;">https://www.linkedin.com/my-items/saved-posts/</a></li>
+      <li>Make sure you can SEE saved posts on the page</li>
+      <li>Click "Copy Script" below</li>
+      <li>Press F12 → Console tab</li>
+      <li>Paste and press Enter</li>
+      <li>Copy ALL output and share it</li>
+    </ol>
+  </div>
+
+  <div class="script-box">
+    <button onclick="copyScript()">📋 Copy Full Inspection Script</button>
+    <pre id="script">console.clear();
+console.log('🔍 LinkedIn DEEP DOM Inspector\n');
+console.log('==========================================\n');
+
+// Step 1: Check page structure
+console.log('📄 Page Structure:\n');
+console.log('URL:', window.location.href);
+console.log('Title:', document.title);
+console.log('\n');
+
+// Step 2: Look for main content containers
+console.log('📦 Main Containers:\n');
+const mainSelectors = [
+  'main',
+  '[role="main"]',
+  '#main',
+  '.scaffold-layout__main',
+  '.application-outlet',
+  '.scaffold-finite-scroll'
+];
+
+mainSelectors.forEach(sel => {
+  const elem = document.querySelector(sel);
+  if (elem) {
+    console.log('✓ Found: ' + sel);
+    console.log('  Children count: ' + elem.children.length);
+    console.log('  First child tag: ' + (elem.children[0]?.tagName || 'none'));
+  }
+});
+console.log('\n');
+
+// Step 3: Look for list/feed items
+console.log('📋 List/Feed Items:\n');
+const listSelectors = [
+  'ul > li',
+  'div[role="list"] > div',
+  '.reusable-search__entity-results-list > li',
+  '.scaffold-finite-scroll__content > div',
+  '[data-view-name*="saved"]'
+];
+
+listSelectors.forEach(sel => {
+  const elems = document.querySelectorAll(sel);
+  if (elems.length > 0) {
+    console.log('✓ ' + sel + ': ' + elems.length + ' items');
+    if (elems[0]) {
+      console.log('  First item classes: ' + elems[0].className);
+      console.log('  First item ID: ' + (elems[0].id || 'none'));
+    }
+  }
+});
+console.log('\n');
+
+// Step 4: Look at the first visible "post-like" element
+console.log('🎯 First Post-Like Element Analysis:\n');
+const main = document.querySelector('main') || document.querySelector('[role="main"]');
+if (main) {
+  const allDivs = main.querySelectorAll('div');
+  console.log('Total divs in main: ' + allDivs.length);
+
+  // Find divs that might contain post content
+  let foundPost = false;
+  for (let i = 0; i < Math.min(allDivs.length, 50); i++) {
+    const div = allDivs[i];
+    if (div.innerText && div.innerText.length > 50 && div.innerText.length < 1000) {
+      console.log('\n📝 Potential post container found (div #' + i + '):');
+      console.log('Classes: ' + div.className);
+      console.log('ID: ' + (div.id || 'none'));
+      console.log('Parent tag: ' + div.parentElement?.tagName);
+      console.log('Parent classes: ' + (div.parentElement?.className || 'none'));
+      console.log('Text preview: "' + div.innerText.substring(0, 80) + '..."');
+      console.log('Has images: ' + (div.querySelectorAll('img').length > 0));
+      console.log('Has links: ' + (div.querySelectorAll('a').length > 0));
+      foundPost = true;
+      if (foundPost) break; // Just show the first one
+    }
+  }
+
+  if (!foundPost) {
+    console.log('❌ No obvious post containers found');
+  }
+} else {
+  console.log('❌ No main container found!');
+}
+console.log('\n');
+
+// Step 5: Look for text content anywhere
+console.log('💬 Text Content Search:\n');
+const allText = document.querySelectorAll('span, p, div');
+let textFound = 0;
+for (let elem of allText) {
+  if (elem.innerText && elem.innerText.length > 100 && elem.innerText.length < 500) {
+    if (textFound < 2) { // Show first 2
+      console.log('Text element found:');
+      console.log('  Tag: ' + elem.tagName);
+      console.log('  Classes: ' + elem.className);
+      console.log('  Text: "' + elem.innerText.substring(0, 80) + '..."');
+      console.log('');
+      textFound++;
+    }
+  }
+}
+console.log('Total text elements found: ' + textFound);
+console.log('\n');
+
+// Step 6: Check for iframes or shadow DOM
+console.log('🔍 Special Cases:\n');
+const iframes = document.querySelectorAll('iframe');
+console.log('Iframes: ' + iframes.length);
+const shadowHosts = document.querySelectorAll('*');
+let shadowCount = 0;
+for (let elem of shadowHosts) {
+  if (elem.shadowRoot) shadowCount++;
+}
+console.log('Shadow DOM elements: ' + shadowCount);
+
+console.log('\n==========================================');
+console.log('✅ Deep inspection complete! Share ALL output above.');</pre>
+  </div>
+
+  <script>
+    function copyScript() {
+      const scriptText = document.getElementById('script').textContent;
+      navigator.clipboard.writeText(scriptText).then(() => {
+        alert('Script copied! Paste it in LinkedIn console (F12)');
+      });
+    }
+  </script>
+</body>
+</html>

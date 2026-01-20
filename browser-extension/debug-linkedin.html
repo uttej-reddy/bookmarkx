@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>LinkedIn DOM Inspector - BookmarkX</title>
+  <style>
+    body {
+      font-family: 'Courier New', monospace;
+      padding: 20px;
+      max-width: 1200px;
+      margin: 0 auto;
+      background: #1a1a1a;
+      color: #00ff00;
+    }
+    h1 {
+      color: #00ffff;
+      border-bottom: 2px solid #00ffff;
+      padding-bottom: 10px;
+    }
+    .instructions {
+      background: #2a2a2a;
+      padding: 20px;
+      border-radius: 8px;
+      margin: 20px 0;
+      color: #ffffff;
+      border-left: 4px solid #00ffff;
+    }
+    .instructions ol {
+      margin: 10px 0;
+      padding-left: 20px;
+    }
+    .instructions li {
+      margin: 10px 0;
+      line-height: 1.6;
+    }
+    .script-box {
+      background: #0a0a0a;
+      padding: 20px;
+      border-radius: 8px;
+      border: 2px solid #00ff00;
+      margin: 20px 0;
+      position: relative;
+    }
+    .script-box h3 {
+      margin-top: 0;
+      color: #ffff00;
+    }
+    pre {
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      font-size: 12px;
+      line-height: 1.4;
+      overflow-x: auto;
+    }
+    button {
+      background: #00ffff;
+      color: #000;
+      border: none;
+      padding: 12px 24px;
+      font-size: 14px;
+      font-weight: bold;
+      border-radius: 6px;
+      cursor: pointer;
+      margin: 10px 5px;
+    }
+    button:hover {
+      background: #00ff00;
+    }
+    .copy-btn {
+      background: #ffff00;
+    }
+    .copy-btn:hover {
+      background: #ff9900;
+    }
+    .warning {
+      background: #3a1a1a;
+      border-left: 4px solid #ff0000;
+      padding: 15px;
+      margin: 20px 0;
+      color: #ffaaaa;
+    }
+    .success {
+      background: #1a3a1a;
+      border-left: 4px solid #00ff00;
+      padding: 15px;
+      margin: 20px 0;
+      color: #aaffaa;
+    }
+  </style>
+</head>
+<body>
+  <h1>🔍 LinkedIn DOM Inspector for BookmarkX</h1>
+
+  <div class="instructions">
+    <h3>📋 Instructions:</h3>
+    <ol>
+      <li><strong>Navigate to LinkedIn Saved Posts:</strong><br>
+          Go to <a href="https://www.linkedin.com/my-items/saved-posts/" target="_blank" style="color: #00ffff;">https://www.linkedin.com/my-items/saved-posts/</a>
+      </li>
+      <li><strong>Open Browser Console:</strong><br>
+          Press <code>F12</code> or right-click → "Inspect" → Go to "Console" tab
+      </li>
+      <li><strong>Copy the Script Below:</strong><br>
+          Click the "Copy Script" button below
+      </li>
+      <li><strong>Paste in Console:</strong><br>
+          Paste the script into the console and press Enter
+      </li>
+      <li><strong>Copy Output:</strong><br>
+          Select all the console output and copy it
+      </li>
+      <li><strong>Share with Developer:</strong><br>
+          Paste the output in your conversation
+      </li>
+    </ol>
+  </div>
+
+  <div class="warning">
+    ⚠️ <strong>Important:</strong> Make sure you're logged in to LinkedIn and can see your saved posts before running the script!
+  </div>
+
+  <div class="script-box">
+    <h3>📜 Debug Script (Click to Copy):</h3>
+    <button class="copy-btn" onclick="copyScript()">📋 Copy Script to Clipboard</button>
+    <pre id="script">console.clear();
+console.log('🔍 LinkedIn DOM Inspector for BookmarkX\n');
+console.log('==========================================\n');
+
+// Test different selectors
+const selectors = [
+  'article',
+  '[data-id^="urn:li:activity:"]',
+  '[data-urn*="activity"]',
+  'div[data-id*="activity"]',
+  'li.occludable-update',
+  '[data-occludable-update-id]',
+  'div.feed-shared-update-v2',
+  '.scaffold-finite-scroll__content > div'
+];
+
+console.log('📦 Testing Post Container Selectors:\n');
+selectors.forEach(selector => {
+  const elements = document.querySelectorAll(selector);
+  console.log(selector);
+  console.log('  Found: ' + elements.length + ' elements');
+  if (elements.length > 0) {
+    console.log('  ✓ FOUND!');
+  }
+  console.log('');
+});
+
+// Check the first article/post element
+console.log('\n📝 First Post Element Details:\n');
+const firstPost = document.querySelector('article') ||
+                  document.querySelector('[data-id*="urn:li"]') ||
+                  document.querySelector('.feed-shared-update-v2');
+
+if (firstPost) {
+  console.log('Element found!');
+  console.log('Tag name:', firstPost.tagName);
+  console.log('Classes:', firstPost.className);
+  console.log('Data attributes:',
+    [...firstPost.attributes]
+      .filter(attr => attr.name.startsWith('data-'))
+      .map(attr => attr.name + '="' + attr.value.substring(0, 50) + '..."')
+  );
+  console.log('\nHTML preview:', firstPost.outerHTML.substring(0, 300) + '...');
+} else {
+  console.log('❌ No post element found!');
+}
+
+// Check for text content
+console.log('\n💬 Text Content Selectors:\n');
+const textSelectors = [
+  '.feed-shared-update-v2__description',
+  '.feed-shared-text',
+  '.break-words',
+  '[dir="ltr"]',
+  'div[data-test-id*="description"]'
+];
+
+textSelectors.forEach(selector => {
+  const elements = document.querySelectorAll(selector);
+  if (elements.length > 0) {
+    console.log(selector + ': ' + elements.length + ' found');
+    console.log('  Sample: "' + (elements[0].innerText?.substring(0, 60) || '') + '..."');
+  }
+});
+
+// Check for author names
+console.log('\n👤 Author Name Selectors:\n');
+const authorSelectors = [
+  '.feed-shared-actor__name',
+  '.update-components-actor__name',
+  'span[aria-hidden="true"]',
+  '.feed-shared-actor__title'
+];
+
+authorSelectors.forEach(selector => {
+  const elements = document.querySelectorAll(selector);
+  if (elements.length > 0) {
+    console.log(selector + ': ' + elements.length + ' found');
+    console.log('  Sample: "' + elements[0].innerText + '"');
+  }
+});
+
+// Check timestamps
+console.log('\n🕐 Timestamp Elements:\n');
+const times = document.querySelectorAll('time');
+console.log('Found ' + times.length + ' <time> elements');
+if (times.length > 0) {
+  console.log('  First datetime: ' + times[0].getAttribute('datetime'));
+  console.log('  First text: ' + times[0].innerText);
+}
+
+console.log('\n==========================================');
+console.log('✅ Debug complete! Please copy ALL the output above and share it.');</pre>
+  </div>
+
+  <div class="success" id="copySuccess" style="display: none;">
+    ✅ Script copied to clipboard! Now paste it in the LinkedIn console.
+  </div>
+
+  <script>
+    function copyScript() {
+      const scriptText = document.getElementById('script').textContent;
+      navigator.clipboard.writeText(scriptText).then(() => {
+        const successMsg = document.getElementById('copySuccess');
+        successMsg.style.display = 'block';
+        setTimeout(() => {
+          successMsg.style.display = 'none';
+        }, 3000);
+      }).catch(err => {
+        alert('Failed to copy. Please select and copy manually.');
+      });
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,206 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String?   @unique
+  emailVerified DateTime?
+  image         String?
+  twitterId     String?   @unique
+  twitterHandle String?
+
+  accounts      Account[]
+  sessions      Session[]
+  bookmarks     Bookmark[]
+  collections   Collection[]
+  tags          Tag[]
+
+  // Sync settings
+  lastSyncAt    DateTime?
+  syncEnabled   Boolean   @default(true)
+  autoTag       Boolean   @default(true)
+
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model Bookmark {
+  id              String   @id @default(cuid())
+  userId          String
+  platform        String   @default("twitter") // twitter, linkedin
+
+  // Platform-agnostic post data (using Twitter field names for backward compatibility)
+  tweetId         String   // postId - unique ID from platform
+  tweetText       String   // postContent - main text content
+  tweetAuthor     String   // postAuthor - author name
+  tweetAuthorId   String   // postAuthorId - author unique ID
+  tweetCreatedAt  DateTime // postCreatedAt - when post was created
+  tweetUrl        String   // postUrl - link to original post
+
+  // Media & metadata
+  hasMedia        Boolean  @default(false)
+  mediaUrls       String?  // JSON array
+  hasLinks        Boolean  @default(false)
+  linkUrls        String?  // JSON array
+
+  // User metadata
+  userNotes       String?
+  bookmarkedAt    DateTime @default(now())
+
+  // AI processing
+  aiProcessed     Boolean  @default(false)
+  aiSummary       String?
+  aiProcessedAt   DateTime?
+
+  // Relations
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tags            BookmarkTag[]
+  collections     BookmarkCollection[]
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@unique([userId, platform, tweetId])
+  @@index([userId])
+  @@index([platform])
+  @@index([tweetId])
+  @@index([bookmarkedAt])
+}
+
+model Tag {
+  id          String   @id @default(cuid())
+  name        String
+  color       String?
+  icon        String?
+  userId      String   // Tags are user-specific
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bookmarks   BookmarkTag[]
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([userId, name])
+  @@index([userId])
+}
+
+model BookmarkTag {
+  bookmarkId  String
+  tagId       String
+
+  bookmark    Bookmark @relation(fields: [bookmarkId], references: [id], onDelete: Cascade)
+  tag         Tag      @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  createdAt   DateTime @default(now())
+
+  @@id([bookmarkId, tagId])
+  @@index([bookmarkId])
+  @@index([tagId])
+}
+
+model Collection {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  color       String?
+  icon        String?
+  userId      String
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bookmarks   BookmarkCollection[]
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([userId])
+}
+
+model BookmarkCollection {
+  bookmarkId   String
+  collectionId String
+
+  bookmark     Bookmark   @relation(fields: [bookmarkId], references: [id], onDelete: Cascade)
+  collection   Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+
+  addedAt      DateTime   @default(now())
+
+  @@id([bookmarkId, collectionId])
+  @@index([bookmarkId])
+  @@index([collectionId])
+}
+
+model SyncJob {
+  id              String   @id @default(cuid())
+  userId          String
+  status          String   // pending, running, completed, failed
+
+  bookmarksFound  Int?
+  bookmarksNew    Int?
+  bookmarksUpdated Int?
+
+  startedAt       DateTime @default(now())
+  completedAt     DateTime?
+  errorMessage    String?
+
+  @@index([userId])
+  @@index([status])
+}
+
+model AIJob {
+  id              String   @id @default(cuid())
+  userId          String
+  batchId         String?  // OpenAI Batch API ID
+  status          String   // pending, processing, completed, failed
+
+  bookmarkIds     String   // JSON array
+  tokensUsed      Int?
+  cost            Float?
+
+  startedAt       DateTime @default(now())
+  completedAt     DateTime?
+  errorMessage    String?
+
+  @@index([userId])
+  @@index([status])
+  @@index([batchId])
+}
