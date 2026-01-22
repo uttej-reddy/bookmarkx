@@ -4,7 +4,6 @@ import { useEffect, useState } from "react"
 import { useSession, signOut } from "next-auth/react"
 import { useRouter } from "next/navigation"
 import BookmarkCard from "@/components/BookmarkCard"
-import TagManager from "@/components/TagManager"
 import CollectionManager from "@/components/CollectionManager"
 
 interface Bookmark {
@@ -21,7 +20,6 @@ interface Bookmark {
   linkUrls: string[]
   bookmarkedAt: string
   userNotes: string | null
-  tags: any[]
   collections: any[]
 }
 
@@ -34,11 +32,8 @@ export default function DashboardPage() {
   const [syncMessage, setSyncMessage] = useState("")
   const [search, setSearch] = useState("")
   const [platformFilter, setPlatformFilter] = useState<string>("all")
-  const [tagFilter, setTagFilter] = useState<string>("all")
   const [collectionFilter, setCollectionFilter] = useState<string>("all")
-  const [showTagManager, setShowTagManager] = useState(false)
   const [showCollectionManager, setShowCollectionManager] = useState(false)
-  const [tags, setTags] = useState<any[]>([])
   const [collections, setCollections] = useState<any[]>([])
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
 
@@ -51,34 +46,22 @@ export default function DashboardPage() {
   useEffect(() => {
     if (session) {
       fetchBookmarks()
-      fetchTags()
       fetchCollections()
     }
-  }, [session, platformFilter, tagFilter, collectionFilter])
+  }, [session, platformFilter, collectionFilter])
 
   const fetchBookmarks = async () => {
     try {
       setLoading(true)
       const platformParam = platformFilter !== "all" ? `&platform=${platformFilter}` : ""
-      const tagParam = tagFilter !== "all" ? `&tagId=${tagFilter}` : ""
       const collectionParam = collectionFilter !== "all" ? `&collectionId=${collectionFilter}` : ""
-      const response = await fetch(`/api/bookmarks?limit=50${platformParam}${tagParam}${collectionParam}`)
+      const response = await fetch(`/api/bookmarks?limit=50${platformParam}${collectionParam}`)
       const data = await response.json()
       setBookmarks(data.bookmarks || [])
     } catch (error) {
       console.error("Error fetching bookmarks:", error)
     } finally {
       setLoading(false)
-    }
-  }
-
-  const fetchTags = async () => {
-    try {
-      const response = await fetch("/api/tags")
-      const data = await response.json()
-      setTags(data.tags || [])
-    } catch (error) {
-      console.error("Error fetching tags:", error)
     }
   }
 
@@ -125,7 +108,6 @@ export default function DashboardPage() {
   const totalCount = bookmarks.length
   const twitterCount = bookmarks.filter(b => b.platform === "twitter").length
   const linkedinCount = bookmarks.filter(b => b.platform === "linkedin").length
-  const untaggedCount = bookmarks.filter(b => b.tags.length === 0).length
 
   if (status === "loading" || !session) {
     return (
@@ -158,11 +140,10 @@ export default function DashboardPage() {
                   <button
                     onClick={() => {
                       setPlatformFilter("all")
-                      setTagFilter("all")
                       setCollectionFilter("all")
                     }}
                     className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
-                      platformFilter === "all" && tagFilter === "all" && collectionFilter === "all"
+                      platformFilter === "all" && collectionFilter === "all"
                         ? "bg-teal-500/20 text-teal-300"
                         : "text-gray-400 hover:bg-slate-800 hover:text-gray-200"
                     }`}
@@ -174,27 +155,6 @@ export default function DashboardPage() {
                       All Bookmarks
                     </span>
                     <span className="text-xs text-gray-500">{totalCount}</span>
-                  </button>
-
-                  <button
-                    onClick={() => {
-                      setTagFilter("all")
-                      setCollectionFilter("all")
-                      const hasUntagged = bookmarks.some(b => b.tags.length === 0)
-                      if (hasUntagged) {
-                        // Filter to show only untagged
-                        setPlatformFilter("all")
-                      }
-                    }}
-                    className="mt-1 flex w-full items-center justify-between rounded-lg px-3 py-2 text-sm font-medium text-gray-400 transition-colors hover:bg-slate-800 hover:text-gray-200"
-                  >
-                    <span className="flex items-center gap-2">
-                      <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
-                      </svg>
-                      Untagged
-                    </span>
-                    <span className="text-xs text-gray-500">{untaggedCount}</span>
                   </button>
                 </div>
 
@@ -280,46 +240,6 @@ export default function DashboardPage() {
                     ))
                   )}
                 </div>
-
-                {/* Tags */}
-                <div>
-                  <div className="mb-2 flex items-center justify-between px-3">
-                    <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-500">
-                      Tags
-                    </h3>
-                    <button
-                      onClick={() => setShowTagManager(true)}
-                      className="text-teal-400 hover:text-teal-300"
-                    >
-                      <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-                      </svg>
-                    </button>
-                  </div>
-                  {tags.length === 0 ? (
-                    <p className="px-3 text-xs text-gray-500">No tags yet</p>
-                  ) : (
-                    tags.map((tag) => (
-                      <button
-                        key={tag.id}
-                        onClick={() => setTagFilter(tagFilter === tag.id ? "all" : tag.id)}
-                        className={`mt-1 flex w-full items-center justify-between rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
-                          tagFilter === tag.id
-                            ? "bg-teal-500/20 text-teal-300"
-                            : "text-gray-400 hover:bg-slate-800 hover:text-gray-200"
-                        }`}
-                      >
-                        <span className="flex items-center gap-2">
-                          <span className="text-xs">#</span>
-                          {tag.name}
-                        </span>
-                        <span className="text-xs text-gray-500">
-                          {bookmarks.filter(b => b.tags.some(t => t.id === tag.id)).length}
-                        </span>
-                      </button>
-                    ))
-                  )}
-                </div>
               </>
             )}
           </div>
@@ -356,8 +276,6 @@ export default function DashboardPage() {
               <h2 className="text-lg font-semibold text-gray-200">
                 {collectionFilter !== "all"
                   ? collections.find(c => c.id === collectionFilter)?.name
-                  : tagFilter !== "all"
-                  ? `#${tags.find(t => t.id === tagFilter)?.name}`
                   : platformFilter === "twitter"
                   ? "Twitter Bookmarks"
                   : platformFilter === "linkedin"
@@ -421,17 +339,6 @@ export default function DashboardPage() {
           )}
         </main>
       </div>
-
-      {/* Tag Manager Modal */}
-      {showTagManager && (
-        <TagManager
-          onClose={() => setShowTagManager(false)}
-          onTagsChange={() => {
-            fetchTags()
-            fetchBookmarks()
-          }}
-        />
-      )}
 
       {/* Collection Manager Modal */}
       {showCollectionManager && (

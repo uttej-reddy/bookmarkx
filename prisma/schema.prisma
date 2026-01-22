@@ -53,7 +53,6 @@ model User {
   sessions      Session[]
   bookmarks     Bookmark[]
   collections   Collection[]
-  tags          Tag[]
 
   // Sync settings
   lastSyncAt    DateTime?
@@ -94,7 +93,6 @@ model Bookmark {
 
   // Relations
   user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  tags            BookmarkTag[]
   collections     BookmarkCollection[]
 
   createdAt       DateTime @default(now())
@@ -105,37 +103,6 @@ model Bookmark {
   @@index([platform])
   @@index([tweetId])
   @@index([bookmarkedAt])
-}
-
-model Tag {
-  id          String   @id @default(cuid())
-  name        String
-  color       String?
-  icon        String?
-  userId      String   // Tags are user-specific
-
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  bookmarks   BookmarkTag[]
-
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-
-  @@unique([userId, name])
-  @@index([userId])
-}
-
-model BookmarkTag {
-  bookmarkId  String
-  tagId       String
-
-  bookmark    Bookmark @relation(fields: [bookmarkId], references: [id], onDelete: Cascade)
-  tag         Tag      @relation(fields: [tagId], references: [id], onDelete: Cascade)
-
-  createdAt   DateTime @default(now())
-
-  @@id([bookmarkId, tagId])
-  @@index([bookmarkId])
-  @@index([tagId])
 }
 
 model Collection {

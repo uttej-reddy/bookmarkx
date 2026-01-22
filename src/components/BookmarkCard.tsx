@@ -1,7 +1,6 @@
 "use client"
 
 import { useState } from "react"
-import TagSelector from "./TagSelector"
 import NotesSection from "./NotesSection"
 import CollectionSelector from "./CollectionSelector"
 
@@ -19,7 +18,6 @@ interface Bookmark {
   linkUrls: string[]
   bookmarkedAt: string
   userNotes: string | null
-  tags: any[]
   collections: any[]
 }
 
@@ -31,24 +29,6 @@ interface BookmarkCardProps {
 export default function BookmarkCard({ bookmark, onRefresh }: BookmarkCardProps) {
   const [isExpanded, setIsExpanded] = useState(false)
   const [currentNotes, setCurrentNotes] = useState(bookmark.userNotes)
-
-  const handleRemoveTag = async (tagId: string) => {
-    try {
-      const response = await fetch(`/api/bookmarks/${bookmark.id}/tags?tagId=${tagId}`, {
-        method: "DELETE",
-      })
-
-      if (!response.ok) {
-        console.error("Error removing tag")
-        return
-      }
-
-      await new Promise(resolve => setTimeout(resolve, 100))
-      onRefresh()
-    } catch (error) {
-      console.error("Error removing tag:", error)
-    }
-  }
 
   const handleRemoveFromCollection = async (collectionId: string) => {
     try {
@@ -197,9 +177,8 @@ export default function BookmarkCard({ bookmark, onRefresh }: BookmarkCardProps)
         </div>
       )}
 
-      {/* Tags & Collections */}
+      {/* Collections */}
       <div className="mb-3 flex flex-wrap items-center gap-1.5">
-        {/* Collections */}
         {bookmark.collections.map((collection) => (
           <span
             key={collection.id}
@@ -221,35 +200,6 @@ export default function BookmarkCard({ bookmark, onRefresh }: BookmarkCardProps)
             </button>
           </span>
         ))}
-
-        {/* Tags */}
-        {bookmark.tags.map((tag) => (
-          <span
-            key={tag.id}
-            className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium"
-            style={{
-              backgroundColor: tag.color + "15",
-              color: tag.color,
-            }}
-          >
-            #{tag.name}
-            <button
-              onClick={() => handleRemoveTag(tag.id)}
-              className="hover:opacity-70"
-            >
-              <svg className="h-2.5 w-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            </button>
-          </span>
-        ))}
-
-        {/* Add Tag Button */}
-        <TagSelector
-          bookmarkId={bookmark.id}
-          currentTags={bookmark.tags}
-          onTagsChange={onRefresh}
-        />
 
         {/* Add to Collection Button */}
         <CollectionSelector

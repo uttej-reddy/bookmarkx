@@ -15,7 +15,6 @@ export async function GET(request: NextRequest) {
     const limit = parseInt(searchParams.get('limit') || '20')
     const search = searchParams.get('search') || undefined
     const platform = searchParams.get('platform') || undefined // twitter, linkedin, or undefined for all
-    const tagId = searchParams.get('tagId') || undefined
     const collectionId = searchParams.get('collectionId') || undefined
 
     const skip = (page - 1) * limit
@@ -39,15 +38,6 @@ export async function GET(request: NextRequest) {
       ]
     }
 
-    // Add tag filter
-    if (tagId) {
-      where.tags = {
-        some: {
-          tagId,
-        },
-      }
-    }
-
     // Add collection filter
     if (collectionId) {
       where.collections = {
@@ -62,11 +52,6 @@ export async function GET(request: NextRequest) {
       prisma.bookmark.findMany({
         where,
         include: {
-          tags: {
-            include: {
-              tag: true,
-            },
-          },
           collections: {
             include: {
               collection: true,
@@ -87,7 +72,6 @@ export async function GET(request: NextRequest) {
       ...bookmark,
       mediaUrls: bookmark.mediaUrls ? JSON.parse(bookmark.mediaUrls) : [],
       linkUrls: bookmark.linkUrls ? JSON.parse(bookmark.linkUrls) : [],
-      tags: bookmark.tags.map((t) => t.tag),
       collections: bookmark.collections.map((c) => c.collection),
     }))
 
